@@ -1,0 +1,30 @@
+# 1. Virtual Environment (Never commit packages)
+.venv/
+venv/
+env/
+
+# 2. Python Bytecode & Cache (Temporary files Python creates to run faster)
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 3. Environment Secrets (Database passwords, API keys)
+.env
+.env.local
+
+# 4. Local Database (Do not upload your local test database to Git)
+*.sqlite3
+*.sqlite3-journal
+
+# 5. Media & Static collection
+media/
+staticfiles/
+
+# 6. Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 7. Operating System files
+Thumbs.db
+.DS_Store
