@@ -74,3 +74,38 @@ Currently `User` still inherits `username` from `AbstractUser` (`REQUIRED_FIELDS
 4. What does `UserAdmin.fieldsets + (("ERP Profile", {"fields": ("role", "phone_number")}),)` do in Python?
 5. If we remove `username` from `User`, what happens to `list_display = ("email", "username", "role")`?
 6. Why isn't running `python manage.py migrate` alone enough after adding a new field to `models.py`?
+
+
+---
+
+## Day 2 (Dec 22, 2026) — Secrets Management (`.env`) & PostgreSQL in Docker
+
+### 1. What We Built Today
+- Created `.env` (private local secrets) and `.env.example` (safe placeholder template for GitHub).
+- Replaced hardcoded `SECRET_KEY`, `DEBUG`, and `ALLOWED_HOSTS` in `config/settings.py` using `django-environ`.
+- Created `docker-compose.yml` to run **PostgreSQL 16 (`postgres:16-alpine`)** inside a Docker container with persistent volume storage (`postgres_data`).
+- Switched `DATABASES` in `config/settings.py` from SQLite (`db.sqlite3`) to PostgreSQL (`django.db.backends.postgresql`).
+- Ran `python manage.py migrate` and `createsuperuser` against the new PostgreSQL database.
+
+### 2. Commands Learned
+
+| Command | Meaning |
+| :--- | :--- |
+| `python manage.py check` | Runs Django's built-in diagnostic check on settings and models without starting the server. |
+| `docker ps` | Lists currently running Docker containers, their status, and port mappings. |
+| `docker compose up -d` | Reads `docker-compose.yml`, pulls images if needed, creates volumes/networks, and starts containers in detached (background) mode. |
+
+### 3. Core Concepts & Engineering Decisions
+1. **Why `.env` + `.env.example`?**
+   `.env` holds real passwords and keys and is blocked by `.gitignore`. `.env.example` is committed to GitHub with dummy values so teammates/interviewers know which variables are required.
+2. **Why `env = environ.Env(DEBUG=(bool, False))`?**
+   `.env` stores plain text. In Python, the string `"False"` is truthy (`bool("False") == True`). Defining `(bool, False)` tells `django-environ` to cast `"True"`/`"False"` properly and default to `False` safely in production.
+3. **Why PostgreSQL instead of SQLite?**
+   SQLite locks the entire database file on writes, failing under concurrent cashiers. PostgreSQL supports **row-level locking** (`select_for_update`) and strict ACID transactions needed for ERP inventory.
+4. **Why a Docker `volume` (`postgres_data`)?**
+   Docker containers are disposable—without a volume mapped to `/var/lib/postgresql/data`, deleting/recreating the container would wipe all database records.
+
+### 4. Self-Check & Interview Revision Questions (For Day 5 Review)
+1. Why is `DEBUG=(bool, False)` important when reading `.env` in Python?
+2. What is the difference between `.env` and `.env.example` in a Git repository?
+3. What happens to your PostgreSQL data if you delete a Docker container that has **no** volume attached?
