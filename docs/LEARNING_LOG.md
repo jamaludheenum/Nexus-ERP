@@ -109,3 +109,28 @@ Currently `User` still inherits `username` from `AbstractUser` (`REQUIRED_FIELDS
 1. Why is `DEBUG=(bool, False)` important when reading `.env` in Python?
 2. What is the difference between `.env` and `.env.example` in a Git repository?
 3. What happens to your PostgreSQL data if you delete a Docker container that has **no** volume attached?
+
+
+---
+
+## Day 3 (Dec 23, 2026) — Django REST Framework, Middleware, CORS & Swagger UI
+
+### 1. What We Built Today
+- Added `corsheaders.middleware.CorsMiddleware` right above `CommonMiddleware` in `config/settings.py`.
+- Configured `REST_FRAMEWORK` (`DEFAULT_SCHEMA_CLASS: drf_spectacular.openapi.AutoSchema`), `SPECTACULAR_SETTINGS`, and `CORS_ALLOWED_ORIGINS` in `config/settings.py`.
+- Wired OpenAPI Schema (`/api/schema/`) and interactive Swagger UI (`/api/docs/`) in `config/urls.py`.
+
+### 2. Core Concepts & Engineering Decisions
+1. **Middleware Pipeline & Ordering:**
+   Django processes `MIDDLEWARE` top-to-bottom on incoming requests like security checkpoints. `CorsMiddleware` must sit **above** `CommonMiddleware` so cross-origin headers are applied before Django processes redirects or normal responses.
+2. **OpenAPI Schema (`/api/schema/`) vs Swagger UI (`/api/docs/`):**
+   `SpectacularAPIView` generates the machine-readable OpenAPI JSON/YAML spec from our DRF views; `SpectacularSwaggerView(url_name='schema')` reads that spec and renders an interactive browser UI to test endpoints.
+3. **Why `.as_view()` in `urls.py`?**
+   `SpectacularAPIView` and `SpectacularSwaggerView` are Python classes (Class-Based Views), while Django's `path()` expects a callable function. `.as_view()` converts the class into a callable view function.
+4. **Why `CORS_ALLOWED_ORIGINS`?**
+   Browsers block a React frontend on `localhost:3000`/`5173` from calling an API on `localhost:8000` unless Django explicitly whitelists those frontend origins.
+
+### 3. Self-Check & Interview Revision Questions (For Day 5 Review)
+1. What is Django Middleware, and why must `CorsMiddleware` come before `CommonMiddleware`?
+2. What is the difference between `/api/schema/` and `/api/docs/`?
+3. Why do Class-Based Views require `.as_view()` inside `urlpatterns`?
