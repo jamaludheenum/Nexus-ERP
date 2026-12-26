@@ -134,3 +134,37 @@ Currently `User` still inherits `username` from `AbstractUser` (`REQUIRED_FIELDS
 1. What is Django Middleware, and why must `CorsMiddleware` come before `CommonMiddleware`?
 2. What is the difference between `/api/schema/` and `/api/docs/`?
 3. Why do Class-Based Views require `.as_view()` inside `urlpatterns`?
+
+
+---
+
+## Day 4 (Dec 26, 2026) — JWT Authentication, Serializers, RBAC & Swagger Testing
+
+### 1. What We Built Today
+- Installed `djangorestframework-simplejwt` and recorded it in `requirements.txt`.
+- Configured `DEFAULT_AUTHENTICATION_CLASSES` (`JWTAuthentication`), `DEFAULT_PERMISSION_CLASSES` (`IsAuthenticated` — Deny-by-Default), and `SIMPLE_JWT` token lifetimes (`60 mins` access, `1 day` refresh) in `config/settings.py`.
+- Wired `/api/accounts/token/` (`TokenObtainPairView`) and `/api/accounts/token/refresh/` (`TokenRefreshView`).
+- Created `accounts/serializers.py` (`UserSerializer` using `ModelSerializer` with `read_only_fields` and password excluded).
+- Created `accounts/permissions.py` (`IsAdmin`, `IsManagerOrAdmin` inheriting `BasePermission`).
+- Created `accounts/views.py` (`CurrentUserView`, `AdminOnlyCheckView`) and `accounts/urls.py`, connected via `include('accounts.urls')` in `config/urls.py`.
+- Verified `401 Unauthorized` without token, logged in via `POST /api/accounts/token/`, authorized Swagger UI with Bearer token, and verified `200 OK` on `/api/accounts/me/` and `/api/accounts/admin-check/`.
+
+### 2. Core Concepts & Engineering Decisions
+1. **Views vs Tokens (`TokenObtainPairView` vs `access`/`refresh`):**
+   `TokenObtainPairView` and `TokenRefreshView` are the API endpoints (doors). `access` (short-lived, sent in `Authorization: Bearer <token>` on every API call) and `refresh` (longer-lived, used only at `/token/refresh/` to issue a new `access` token) are the tokens returned in JSON.
+2. **Deny-by-Default Security (`IsAuthenticated`):**
+   Setting `DEFAULT_PERMISSION_CLASSES` globally to `IsAuthenticated` locks every endpoint automatically so developers can never accidentally expose private ERP routes.
+3. **Why DRF Serializers (`ModelSerializer`)?**
+   Translates Python model instances to/from JSON while enforcing a field whitelist (`fields`) and protecting sensitive columns like `password` and `role` (`read_only_fields`).
+4. **Custom RBAC (`BasePermission`):**
+   `has_permission(self, request, view)` returns `True`/`False`; returning `False` triggers `HTTP 403 Forbidden`. Checking `or request.user.is_superuser` ensures CLI-created superusers aren't locked out if their `role` defaulted to `CASHIER`.
+5. **HTTP `405` vs `401` vs `403`:**
+   - `405 Method Not Allowed`: Wrong HTTP verb (e.g., `GET` on a `POST`-only login URL).
+   - `401 Unauthorized`: Missing or invalid credentials/token.
+   - `403 Forbidden`: Logged in (`401` passed), but lacks the required role permission.
+
+### 3. Self-Check & Interview Revision Questions (For Day 5 Review)
+1. What is the difference between `access` and `refresh` tokens, and why is the `access` token short-lived?
+2. What is the difference between HTTP `401 Unauthorized` and `403 Forbidden`?
+3. Why shouldn't a `UserSerializer` return all model fields (`__all__`) or allow `role` to be writable on `/me/`?
+4. In `config/urls.py`, what does `include('accounts.urls')` do?
